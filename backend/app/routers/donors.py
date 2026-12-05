@@ -6,6 +6,7 @@ from pydantic import BaseModel, EmailStr, Field, model_validator
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+from ..badges import BadgesOut, build_badges
 from ..database import get_db
 from ..expiry import expire_old_requests
 from ..geo import geocode, haversine_km
@@ -27,7 +28,6 @@ class DonorOut(BaseModel):
     phone: Optional[str] = None
     last_donation_date: Optional[date] = None
     is_available: bool
-    email_notifications: bool = True
 
 
 class DonorUpdate(BaseModel):
@@ -59,10 +59,6 @@ class AvailabilityUpdate(BaseModel):
     is_available: bool
 
 
-class NotificationsUpdate(BaseModel):
-    email_notifications: bool
-
-
 class IncomingOut(BaseModel):
     id: int  # the blood request id
     hospital: str
@@ -77,7 +73,7 @@ class IncomingOut(BaseModel):
     required_by: Optional[datetime] = None
     note: Optional[str] = None
     notified_at: Optional[datetime] = None
-    status: str  # new | accepted | declined | released
+    status: str  # new | accepted | declined
 
 
 class RespondIn(BaseModel):
@@ -93,14 +89,7 @@ class DonationOut(BaseModel):
     volume: int = 450
 
 
-STATUS_MAP = {
-    "Notified": "new",
-    "Accepted": "accepted",
-    "Donated": "accepted",
-    "Declined": "declined",
-    "NoShow": "released",
-    "Unsuitable": "released",
-}
+STATUS_MAP = {"Notified": "new", "Accepted": "accepted", "Donated": "accepted", "Declined": "declined","NoShow": "released","Unsuitable": "released",}
 
 
 def get_donor(db: Session, user: User) -> Donor:
@@ -122,7 +111,6 @@ def build(user: User, donor: Donor) -> DonorOut:
         phone=donor.phone,
         last_donation_date=donor.last_donation_date,
         is_available=bool(donor.is_available),
-        email_notifications=donor.email_notifications is not False,
     )
 
 
@@ -238,20 +226,6 @@ def set_availability(
     return build(user, donor)
 
 
-@router.patch("/me/notifications", response_model=DonorOut)
-def set_notifications(
-    data: NotificationsUpdate,
-    user: User = Depends(require_role("donor")),
-    db: Session = Depends(get_db),
-):
-    """Turn alert emails (new requests, slot openings, camps) on or off.
-    Requests and camps still appear in the app either way."""
-    donor = get_donor(db, user)
-    donor.email_notifications = data.email_notifications
-    db.commit()
-    return build(user, donor)
-
-
 @router.get("/me/requests", response_model=list[IncomingOut])
 def my_requests(user: User = Depends(require_role("donor")), db: Session = Depends(get_db)):
     donor = get_donor(db, user)
@@ -303,9 +277,8 @@ def respond_to_request(
     return incoming_out(resp, req, hosp, donor, counts.get(req.id, 0))
 
 
-@router.get("/me/donations", response_model=list[DonationOut])
-def my_donations(user: User = Depends(require_role("donor")), db: Session = Depends(get_db)):
-    donor = get_donor(db, user)
+def donation_items(db: Session, donor: Donor) -> list[DonationOut]:
+    """Every confirmed donation of this donor (hospital requests and camps), newest first."""
     items = []
 
     rows = (
@@ -337,3 +310,15 @@ def my_donations(user: User = Depends(require_role("donor")), db: Session = Depe
 
     items.sort(key=lambda d: d.donated_at or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
     return items
+
+
+@router.get("/me/donations", response_model=list[DonationOut])
+def my_donations(user: User = Depends(require_role("donor")), db: Session = Depends(get_db)):
+    return donation_items(db, get_donor(db, user))
+
+
+@router.get("/me/badges", response_model=BadgesOut)
+def my_badges(user: User = Depends(require_role("donor")), db: Session = Depends(get_db)):
+    """Milestone badges, worked out from the same list as Donation History."""
+    items = donation_items(db, get_donor(db, user))
+    return build_badges([d.donated_at for d in items])
