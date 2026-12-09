@@ -6,7 +6,11 @@ import { useSupportUnread } from "../supportApi";
 import "../donor/donor.css";
 import "../hospital/hospital.css";
 
-const CRUMBS = { "/admin": "Hospitals", "/admin/support": "Support inbox" };
+const CRUMBS = {
+  "/admin": "Hospitals",
+  "/admin/analytics": "Supply and demand",
+  "/admin/support": "Support inbox",
+};
 
 export default function AdminLayout() {
   const navigate = useNavigate();
@@ -36,6 +40,10 @@ export default function AdminLayout() {
           <NavLink to="/admin" end className="dl__link">
             <Icon name="hospital" size={17} />
             <span>Hospitals</span>
+          </NavLink>
+          <NavLink to="/admin/analytics" className="dl__link">
+            <Icon name="grid" size={17} />
+            <span>Supply and demand</span>
           </NavLink>
           <NavLink to="/admin/support" className="dl__link">
             <Icon name="inbox" size={17} />
