@@ -22,6 +22,7 @@ const NAV = [
   { to: "/donor/profile", label: "My Profile", icon: "user" },
   { to: "/donor/history", label: "Donation History", icon: "history" },
   { to: "/donor/camps", label: "Blood camps", icon: "calendar", campBadge: true },
+  { to: "/donor/badges", label: "Badges", icon: "heart" },
 ];
 
 const CRUMBS = {
@@ -31,6 +32,7 @@ const CRUMBS = {
   "/donor/history": "Donation history",
   "/donor/support": "Support",
   "/donor/camps": "Blood camps",
+  "/donor/badges": "Badges",
 };
 
 const stateStyle = {
