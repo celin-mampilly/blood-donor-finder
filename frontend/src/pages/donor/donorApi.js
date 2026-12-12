@@ -111,3 +111,20 @@ export async function fetchDonations() {
     volume: d.volume,
   }));
 }
+
+// Milestone badges (worked out by the backend, nothing is stored)
+export async function fetchBadges() {
+  const { data } = await api.get("/donors/me/badges");
+  return {
+    donationCount: data.donation_count,
+    badges: data.badges.map((b) => ({
+      key: b.key,
+      title: b.title,
+      description: b.description,
+      threshold: b.threshold,
+      earned: b.earned,
+      earnedOn: b.earned_on ? toIso(new Date(b.earned_on)) : "",
+      remaining: b.remaining,
+    })),
+  };
+}
