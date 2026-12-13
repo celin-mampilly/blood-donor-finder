@@ -6,9 +6,10 @@ from pydantic import BaseModel, EmailStr, Field, model_validator
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+from ..badges import BadgesOut, build_badges
 from ..database import get_db
 from ..expiry import expire_old_requests
-from ..geo import geocode, haversine_km
+from ..geo import UNAVAILABLE_MESSAGE, GeocodingUnavailable, haversine_km, locate_area
 from ..models import BloodRequest, Camp, CampBooking, Donor, Hospital, RequestResponse, User
 from ..schemas import BLOOD_GROUPS, PHONE_RE, age_on
 from ..security import require_role
@@ -27,7 +28,6 @@ class DonorOut(BaseModel):
     phone: Optional[str] = None
     last_donation_date: Optional[date] = None
     is_available: bool
-    email_notifications: bool = True
 
 
 class DonorUpdate(BaseModel):
@@ -37,13 +37,16 @@ class DonorUpdate(BaseModel):
     gender: Literal["Male", "Female", "Other"]
     blood_group: str
     city: str = Field(min_length=2, max_length=100)
-    area: Optional[str] = Field(default=None, max_length=200)
+    area: str = Field(max_length=200)  # needed for distance matching
     phone: str
     last_donation_date: Optional[date] = None
 
     @model_validator(mode="after")
     def check_values(self):
         today = date.today()
+        self.area = self.area.strip()
+        if len(self.area) < 2:
+            raise ValueError("Enter your area or locality so we can find requests near you.")
         if self.blood_group not in BLOOD_GROUPS:
             raise ValueError("Enter a valid blood group.")
         if not PHONE_RE.match(self.phone):
@@ -57,10 +60,6 @@ class DonorUpdate(BaseModel):
 
 class AvailabilityUpdate(BaseModel):
     is_available: bool
-
-
-class NotificationsUpdate(BaseModel):
-    email_notifications: bool
 
 
 class IncomingOut(BaseModel):
@@ -77,7 +76,7 @@ class IncomingOut(BaseModel):
     required_by: Optional[datetime] = None
     note: Optional[str] = None
     notified_at: Optional[datetime] = None
-    status: str  # new | accepted | declined | released
+    status: str  # new | accepted | declined
 
 
 class RespondIn(BaseModel):
@@ -93,14 +92,7 @@ class DonationOut(BaseModel):
     volume: int = 450
 
 
-STATUS_MAP = {
-    "Notified": "new",
-    "Accepted": "accepted",
-    "Donated": "accepted",
-    "Declined": "declined",
-    "NoShow": "released",
-    "Unsuitable": "released",
-}
+STATUS_MAP = {"Notified": "new", "Accepted": "accepted", "Donated": "accepted", "Declined": "declined","NoShow": "released","Unsuitable": "released",}
 
 
 def get_donor(db: Session, user: User) -> Donor:
@@ -122,7 +114,6 @@ def build(user: User, donor: Donor) -> DonorOut:
         phone=donor.phone,
         last_donation_date=donor.last_donation_date,
         is_available=bool(donor.is_available),
-        email_notifications=donor.email_notifications is not False,
     )
 
 
@@ -199,18 +190,19 @@ def update_me(
         raise HTTPException(status.HTTP_409_CONFLICT, "Another account already uses this email.")
 
     # Work out the donor's coordinates from their area (only when it changed)
-    area = (data.area or "").strip() or None
+    area = data.area.strip()
     lat, lon = donor.latitude, donor.longitude
-    if not area:
-        lat = lon = None
-    elif area != donor.area or data.city != donor.city or lat is None:
-        point = geocode(f"{area}, {data.city}, India")
-        if point is None:
+    if area != donor.area or data.city != donor.city or lat is None or lon is None:
+        try:
+            place = locate_area(area, data.city)
+        except GeocodingUnavailable:
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE_MESSAGE)
+        if place is None:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_ENTITY,
                 "We couldn't find that area. Try a nearby landmark or a larger area name.",
             )
-        lat, lon = point
+        lat, lon = place.latitude, place.longitude
 
     user.name = data.full_name.strip()
     user.email = email
@@ -234,20 +226,6 @@ def set_availability(
 ):
     donor = get_donor(db, user)
     donor.is_available = data.is_available
-    db.commit()
-    return build(user, donor)
-
-
-@router.patch("/me/notifications", response_model=DonorOut)
-def set_notifications(
-    data: NotificationsUpdate,
-    user: User = Depends(require_role("donor")),
-    db: Session = Depends(get_db),
-):
-    """Turn alert emails (new requests, slot openings, camps) on or off.
-    Requests and camps still appear in the app either way."""
-    donor = get_donor(db, user)
-    donor.email_notifications = data.email_notifications
     db.commit()
     return build(user, donor)
 
@@ -303,9 +281,8 @@ def respond_to_request(
     return incoming_out(resp, req, hosp, donor, counts.get(req.id, 0))
 
 
-@router.get("/me/donations", response_model=list[DonationOut])
-def my_donations(user: User = Depends(require_role("donor")), db: Session = Depends(get_db)):
-    donor = get_donor(db, user)
+def donation_items(db: Session, donor: Donor) -> list[DonationOut]:
+    """Every confirmed donation of this donor (hospital requests and camps), newest first."""
     items = []
 
     rows = (
@@ -337,3 +314,15 @@ def my_donations(user: User = Depends(require_role("donor")), db: Session = Depe
 
     items.sort(key=lambda d: d.donated_at or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
     return items
+
+
+@router.get("/me/donations", response_model=list[DonationOut])
+def my_donations(user: User = Depends(require_role("donor")), db: Session = Depends(get_db)):
+    return donation_items(db, get_donor(db, user))
+
+
+@router.get("/me/badges", response_model=BadgesOut)
+def my_badges(user: User = Depends(require_role("donor")), db: Session = Depends(get_db)):
+    """Milestone badges, worked out from the same list as Donation History."""
+    items = donation_items(db, get_donor(db, user))
+    return build_badges([d.donated_at for d in items])

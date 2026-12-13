@@ -160,7 +160,12 @@ export default function MyRequests() {
                     <td>{r.units_fulfilled}/{r.units_needed}</td>
                     <td><PriorityBadge level={r.urgency} /></td>
                     <td>{formatDateTime(r.required_by)}</td>
-                    <td><StatusBadge status={r.status} /></td>
+                    <td>
+                      <StatusBadge status={r.status} />
+                      {r.status === "Open" && r.escalation_level > 0 && (
+                        <small>Escalated · level {r.escalation_level} · {r.search_radius_km} km</small>
+                      )}
+                    </td>
                     <td>{r.accepted_count} accepted · {r.notified_count} notified</td>
                     <td>
                       <div className="rq-row-actions">

@@ -25,6 +25,7 @@ function validate(f) {
   if (!f.gender) e.gender = "Select your gender.";
   if (!f.bloodGroup) e.bloodGroup = "Select your blood group.";
   if (!f.city) e.city = "Select your city.";
+  if ((f.area || "").trim().length < 2) e.area = "Enter your area so we can find requests near you.";
   if (!/^\+?[0-9\s-]{10,15}$/.test(f.phone)) e.phone = "Enter a valid phone number.";
   if (f.lastDonation && f.lastDonation > todayIso()) e.lastDonation = "The date cannot be in the future.";
   return e;
@@ -81,6 +82,13 @@ export default function MyProfile() {
         </span>
       </div>
 
+      {!donor.area && (
+        <p className="notice notice--warn">
+          <Icon name="info" size={14} /> Add your area below. Without it we can't match you with
+          nearby requests or blood camps.
+        </p>
+      )}
+
       <div className="profile">
         <form className="card pf" onSubmit={save} noValidate>
           <h2>Personal information</h2>
@@ -111,7 +119,7 @@ export default function MyProfile() {
                 {CITIES.map((c) => <option key={c}>{c}</option>)}
               </select>
             </Field>
-            <Field label="Area or locality (used for 5 km matching)" htmlFor="area" error={errors.area}>
+            <Field label="Area or locality (used to find requests near you)" htmlFor="area" error={errors.area}>
               <input id="area" value={form.area} onChange={set("area")} placeholder="e.g. Kakkanad" />
             </Field>
             <Field label="Phone number" htmlFor="phone" error={errors.phone}>

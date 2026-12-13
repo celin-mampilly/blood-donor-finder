@@ -124,6 +124,10 @@ export default function CreateRequest() {
             <small>{form.note.length}/500</small>
           </label>
 
+          <p className="notice">
+            If nobody accepts in time, we automatically remind donors, widen the search and alert the admin.
+          </p>
+
           <div className="rq-actions">
             <Link to="/hospital" className="btn btn--ghost">Cancel</Link>
             <button type="submit" className="btn btn--primary" disabled={saving}>

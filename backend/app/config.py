@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,7 +16,19 @@ class Settings(BaseSettings):
     mail_from: str = ""
     frontend_url: str = "http://localhost:5173"
     reset_token_expire_minutes: int = 30
-    support_email: str = "" 
+    support_email: str = ""
+
+    # How far (in km) a donor can be from a hospital or camp and still be matched
+    match_radius_km: float = Field(default=5, gt=0, le=50)
+
+    # Hospital-to-hospital stock enquiries: how far to look for other hospitals
+    stock_radius_km: float = Field(default=25, gt=0, le=200)
+
+    # Automatic escalation of unfilled requests (see escalation.py)
+    escalation_enabled: bool = True
+    escalation_check_seconds: int = Field(default=60, ge=5)
+    escalation_time_scale: float = Field(default=1.0, gt=0)  # 0.1 = ten times faster (demos)
+    escalation_max_radius_km: float = Field(default=25, gt=0, le=200)
 
     model_config = SettingsConfigDict(env_file=".env")
 

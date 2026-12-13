@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
+from ..geo import UNAVAILABLE_MESSAGE, GeocodingUnavailable, locate_address, locate_area
 from ..mailer import send_password_reset
 from ..models import Donor, Hospital, User
 from ..schemas import (
@@ -36,6 +37,24 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists.")
 
     is_donor = data.role == "donor"
+
+    # Find the donor's area / the hospital's address on the map before saving anything, so a
+    # typo is reported now instead of silently giving no matches later.
+    try:
+        if is_donor:
+            place = locate_area(data.area, data.city)
+            not_found = "We couldn't find that area. Try a nearby landmark or a larger area name."
+        else:
+            place = locate_address(data.address, data.city)
+            not_found = (
+                "We couldn't find that address on the map. Add the street, area and PIN code, "
+                "check the spelling, and try again."
+            )
+    except GeocodingUnavailable:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE_MESSAGE)
+    if place is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, not_found)
+
     user = User(
         name=data.full_name if is_donor else data.hospital_name,
         email=email,
@@ -58,6 +77,9 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
                 dob=data.dob,
                 gender=data.gender,
                 last_donation_date=data.last_donation_date,
+                area=data.area,
+                latitude=place.latitude,
+                longitude=place.longitude,
                 is_available=True,
             ))
         else:
@@ -68,6 +90,8 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
                 address=data.address,
                 phone=data.phone,
                 license_no=data.license_no,
+                latitude=place.latitude,
+                longitude=place.longitude,
             ))
         db.commit()
     except IntegrityError:

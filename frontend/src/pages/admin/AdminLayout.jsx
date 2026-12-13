@@ -3,6 +3,7 @@ import { clearSession } from "../../api/auth";
 import { UserMenu } from "../../components/Menus";
 import { Icon } from "../donor/components";
 import { useSupportUnread } from "../supportApi";
+import { useAlertCount } from "./adminApi";
 import "../donor/donor.css";
 import "../hospital/hospital.css";
 
@@ -10,12 +11,15 @@ const CRUMBS = {
   "/admin": "Hospitals",
   "/admin/analytics": "Supply and demand",
   "/admin/support": "Support inbox",
+  "/admin/support": "Support inbox",
+  "/admin/alerts": "Alerts",
 };
 
 export default function AdminLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const unread = useSupportUnread();
+  const alertCount = useAlertCount();
 
   function logout() {
     clearSession();
@@ -44,6 +48,11 @@ export default function AdminLayout() {
           <NavLink to="/admin/analytics" className="dl__link">
             <Icon name="grid" size={17} />
             <span>Supply and demand</span>
+                      </NavLink>
+          <NavLink to="/admin/alerts" className="dl__link">
+            <Icon name="info" size={17} />
+            <span>Alerts</span>
+            {alertCount > 0 && <em className="dl__badge">{alertCount}</em>}
           </NavLink>
           <NavLink to="/admin/support" className="dl__link">
             <Icon name="inbox" size={17} />

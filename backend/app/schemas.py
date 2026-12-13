@@ -28,6 +28,7 @@ class RegisterRequest(BaseModel):
     dob: Optional[date] = None
     gender: Optional[Literal["Male", "Female", "Other"]] = None
     blood_group: Optional[str] = None
+    area: Optional[str] = Field(default=None, max_length=200)  # used for distance matching
     last_donation_date: Optional[date] = None
 
     # hospital only
@@ -41,7 +42,10 @@ class RegisterRequest(BaseModel):
             raise ValueError("Enter a valid phone number.")
 
         if self.role == "donor":
-            missing = [f for f in ("full_name", "dob", "gender", "blood_group") if not getattr(self, f)]
+            self.area = (self.area or "").strip() or None
+            if self.area is not None and len(self.area) < 2:
+                self.area = None
+            missing = [f for f in ("full_name", "dob", "gender", "blood_group", "area") if not getattr(self, f)]
             if missing:
                 raise ValueError("Missing donor details: " + ", ".join(missing))
             if self.blood_group not in BLOOD_GROUPS:

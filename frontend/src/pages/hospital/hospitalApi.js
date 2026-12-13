@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import api from "../../api/client";
 
 export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -56,4 +57,28 @@ export function localToday() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+// ---- Stock enquiries between hospitals
+export const createEnquiry = (data) => api.post("/stock/enquiries", data).then((r) => r.data);
+export const fetchSent = () => api.get("/stock/enquiries/sent").then((r) => r.data);
+export const fetchReceived = () => api.get("/stock/enquiries/received").then((r) => r.data);
+export const replyEnquiry = (id, data) =>
+  api.post(`/stock/enquiries/${id}/reply`, data).then((r) => r.data);
+export const closeEnquiry = (id) => api.post(`/stock/enquiries/${id}/close`).then((r) => r.data);
+
+// Number of enquiries waiting for this hospital's answer, refreshed every 30 seconds
+export function useStockPending() {
+  const [pending, setPending] = useState(0);
+  useEffect(() => {
+    let off = false;
+    const load = () =>
+      api.get("/stock/pending-count")
+        .then((r) => { if (!off) setPending(r.data.pending || 0); })
+        .catch(() => {});
+    load();
+    const timer = setInterval(load, 30000);
+    return () => { off = true; clearInterval(timer); };
+  }, []);
+  return pending;
 }

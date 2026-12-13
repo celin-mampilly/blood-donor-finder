@@ -11,13 +11,18 @@ import DonorDashboard from "./pages/donor/DonorDashboard";
 import IncomingRequests from "./pages/donor/IncomingRequests";
 import MyProfile from "./pages/donor/MyProfile";
 import DonationHistory from "./pages/donor/DonationHistory";
+import BadgesPage from "./pages/donor/BadgesPage";
+import CertificatePage from "./pages/donor/CertificatePage";
 import HospitalLayout from "./pages/hospital/HospitalLayout";
 import HospitalDashboard from "./pages/hospital/HospitalDashboard";
 import CreateRequest from "./pages/hospital/CreateRequest";
 import MyRequests from "./pages/hospital/MyRequests";
+import HospitalProfile from "./pages/hospital/HospitalProfile";
+import HospitalStock from "./pages/hospital/Stock";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminHospitals from "./pages/admin/AdminHospitals";
 import AdminAnalytics from "./pages/admin/AdminAnalytics";
+import AdminAlerts from "./pages/admin/AdminAlerts";
 import SupportPage from "./pages/SupportPage";
 import AdminSupport from "./pages/admin/AdminSupport";
 import HospitalCamps from "./pages/hospital/Camps";
@@ -43,6 +48,8 @@ export default function App() {
           <Route path="requests" element={<IncomingRequests />} />
           <Route path="profile" element={<MyProfile />} />
           <Route path="history" element={<DonationHistory />} />
+          <Route path="badges" element={<BadgesPage />} />
+          <Route path="certificate/:key" element={<CertificatePage />} />
           <Route path="support" element={<SupportPage />} />
           <Route path="camps" element={<DonorCamps />} />
         </Route>
@@ -53,12 +60,15 @@ export default function App() {
           <Route path="requests/new" element={<CreateRequest />} />
           <Route path="support" element={<SupportPage />} />
           <Route path="camps" element={<HospitalCamps />} />
+          <Route path="profile" element={<HospitalProfile />} />
+          <Route path="stock" element={<HospitalStock />} />
         </Route>
 
         <Route path="/admin" element={<ProtectedRoute role="admin"><AdminLayout /></ProtectedRoute>}>
           <Route index element={<AdminHospitals />} />
           <Route path="analytics" element={<AdminAnalytics />} />
           <Route path="support" element={<AdminSupport />} />
+          <Route path="alerts" element={<AdminAlerts />} />
         </Route>
       </Routes>
     </BrowserRouter>

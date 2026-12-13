@@ -163,6 +163,7 @@ def send_request_alert(
     link: str,
     accept_link: Optional[str] = None,
     decline_link: Optional[str] = None,
+    reminder: bool = False,
 ) -> bool:
     """Tell a matching donor that a hospital needs blood.
 
@@ -180,6 +181,8 @@ def send_request_alert(
         subject = f"{urgency}: {blood_group} blood needed in {place}"
     else:
         subject = f"{blood_group} blood needed in {place}"
+    if reminder:
+        subject = "Reminder: " + subject
 
     text = (
         f"Hi {name},\n\n"
@@ -188,6 +191,10 @@ def send_request_alert(
         f"Needed by: {needed_by}\n\n"
         f"You are receiving this because your blood group and city match this request.\n\n"
     )
+    if reminder:
+        text = text.replace(
+            f"Hi {name},\n\n", f"Hi {name},\n\nReminder: this request is still waiting for donors.\n\n", 1
+        )
     if one_click:
         text += (
             f"Can you help? You will see the request and confirm on the next page.\n"
@@ -223,8 +230,12 @@ def send_request_alert(
             f"font-weight:600\">View request</a></p>"
         )
 
+    reminder_html = (
+        "<p><strong>Reminder:</strong> this request is still waiting for donors.</p>" if reminder else ""
+    )
     html = (
         f"<p>Hi {escape(name)},</p>"
+        f"{reminder_html}"
         f"<p><strong>{escape(hospital_name)}</strong> in {escape(place)} needs "
         f"<strong>{escape(units_text)} of {escape(blood_group)}</strong> blood "
         f"(urgency: {escape(urgency)}).</p>"
@@ -235,3 +246,40 @@ def send_request_alert(
         f"The hospital's medical team confirms your eligibility before any donation.</p>"
     )
     return send_email(to, subject, text, html)
+
+
+def send_stock_enquiry(
+    to: str, asker: str, blood_group: str, units: int, distance_km: float, note: Optional[str], link: str
+) -> bool:
+    """Tell a nearby hospital that another hospital is asking about its blood stock."""
+    units_text = f"{units} unit" + ("" if units == 1 else "s")
+    text = (
+        f"{asker} ({distance_km} km from you) is asking whether you have {units_text} of "
+        f"{blood_group} blood in stock.\n"
+    )
+    if note:
+        text += f"\nNote: {note}\n"
+    text += f"\nPlease answer here so they can arrange the transfer:\n{link}\n"
+    return send_email(to, f"Stock enquiry: {blood_group} blood", text)
+
+
+def send_stock_reply(to: str, replier: str, blood_group: str, status: str, units: Optional[int], link: str) -> bool:
+    """Tell the asking hospital that another hospital answered its stock enquiry."""
+    if status == "Available":
+        said = f"has {units} unit{'' if units == 1 else 's'} of {blood_group} available"
+        subject = f"{replier} has {blood_group} in stock"
+    else:
+        said = f"does not have {blood_group} available"
+        subject = f"{replier}: no {blood_group} in stock"
+    text = f"{replier} {said}.\n\nSee all answers (and the contact number if they have stock):\n{link}\n"
+    return send_email(to, subject, text)
+
+
+def send_admin_alert(subject: str, text: str) -> bool:
+    """Email the admin (SUPPORT_EMAIL). The same alert also appears in the admin Alerts page."""
+    to = settings.support_email or settings.smtp_user
+    if not to:
+        print(f"\n--- ADMIN ALERT (no SUPPORT_EMAIL set) ---\n{subject}\n{text}\n------------------------------\n")
+        return False
+    link = f"{settings.frontend_url.rstrip('/')}/admin/alerts"
+    return send_email(to, subject, f"{text}\n\nOpen the alerts page:\n{link}\n")

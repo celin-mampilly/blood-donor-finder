@@ -1,0 +1,156 @@
+.cert-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.cert-hint {
+  margin: 0 0 1rem;
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.cert-sheet {
+  display: flex;
+  justify-content: center;
+}
+
+.cert {
+  width: 100%;
+  max-width: 1000px;
+  aspect-ratio: 297 / 210;
+  background: #fffdf8;
+  border: 10px solid #b91c1c;
+  padding: 10px;
+  box-sizing: border-box;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.cert__inner {
+  height: 100%;
+  box-sizing: border-box;
+  border: 2px solid #d4a64a;
+  padding: 2.2% 6%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+  color: #1f2937;
+}
+
+.cert__brand {
+  margin: 0;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  color: #b91c1c;
+  font-family: Inter, system-ui, sans-serif;
+  font-weight: 700;
+}
+
+.cert__title {
+  margin: 0;
+  font-size: clamp(1.6rem, 4.2vw, 2.9rem);
+  color: #7f1d1d;
+}
+
+.cert__small {
+  margin: 0;
+  font-size: 1rem;
+  font-style: italic;
+  color: #6b7280;
+}
+
+.cert__name {
+  margin: 0;
+  font-size: clamp(1.8rem, 4.6vw, 3.2rem);
+  font-weight: 700;
+  padding: 0 2rem 0.3rem;
+  border-bottom: 2px solid #d4a64a;
+}
+
+.cert__text {
+  margin: 0;
+  max-width: 620px;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.cert__badge {
+  margin: 0;
+  padding: 0.4rem 1.4rem;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #fff;
+  font-family: Inter, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.cert__foot {
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+}
+
+.cert__foot div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.cert__foot strong {
+  font-size: 1.05rem;
+}
+
+.cert__foot span {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6b7280;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.cert__note {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #6b7280;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+/* Printing: only the certificate is shown, on one landscape page */
+@media print {
+  body.cert-print {
+    background: #fff !important;
+  }
+
+  body.cert-print .dl__side,
+  body.cert-print .dl__top,
+  body.cert-print .cert-actions,
+  body.cert-print .cert-hint {
+    display: none !important;
+  }
+
+  body.cert-print .dl,
+  body.cert-print .dl__main,
+  body.cert-print .dl__content {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    background: #fff !important;
+  }
+
+  body.cert-print .cert {
+    width: 297mm;
+    height: 210mm;
+    max-width: none;
+    aspect-ratio: auto;
+    box-shadow: none;
+  }
+}
