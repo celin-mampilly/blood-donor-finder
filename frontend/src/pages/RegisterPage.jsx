@@ -13,7 +13,7 @@ const CITIES = [
 
 const EMPTY = {
   fullName: "", hospitalName: "", email: "", dob: "", gender: "",
-  bloodGroup: "", city: "", phone: "", lastDonation: "", address: "",
+  bloodGroup: "", city: "", area: "", phone: "", lastDonation: "", address: "",
   licenseNo: "", password: "", confirm: "", terms: false,
 };
 
@@ -148,6 +148,7 @@ export default function RegisterPage() {
       }
       if (!values.gender) e.gender = "Select your gender.";
       if (!values.bloodGroup) e.bloodGroup = "Select your blood group.";
+      if (values.area.trim().length < 2) e.area = "Enter your area or locality.";
       if (values.lastDonation && values.lastDonation > today)
         e.lastDonation = "The date cannot be in the future.";
     } else {
@@ -187,6 +188,7 @@ export default function RegisterPage() {
       payload.dob = values.dob;
       payload.gender = values.gender;
       payload.blood_group = values.bloodGroup;
+      payload.area = values.area.trim();
       if (values.lastDonation) payload.last_donation_date = values.lastDonation;
     } else {
       payload.hospital_name = values.hospitalName.trim();
@@ -311,6 +313,13 @@ export default function RegisterPage() {
                 </select>
               </Field>
 
+              {isDonor && (
+                <Field label="Area or locality" htmlFor="area" required full error={errors.area}>
+                  <input id="area" autoComplete="address-level3" placeholder="e.g. Kakkanad"
+                    value={values.area} onChange={set("area")} />
+                </Field>
+              )}
+
               <Field label="Phone number" htmlFor="phone" required error={errors.phone}>
                 <input id="phone" type="tel" autoComplete="tel" placeholder="+91 98765 43210"
                   value={values.phone} onChange={set("phone")} />
@@ -350,8 +359,9 @@ export default function RegisterPage() {
 
             {isDonor ? (
               <p className="register__hint">
-                A minimum 90-day gap is used for matching. Final eligibility is confirmed
-                by the hospital before donation.
+                Your area is used to match you with requests and camps close to you. A minimum
+                90-day gap is used for matching. Final eligibility is confirmed by the hospital
+                before donation.
               </p>
             ) : (
               <div className="register__notice">

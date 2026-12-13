@@ -67,6 +67,9 @@ class BloodRequest(Base):
     note = Column(Text)
     status = Column(String, default="Open")
     created_at = Column(DateTime(timezone=True), default=func.now())
+    search_radius_km = Column(Float)  # NULL = the default radius; widened by escalation
+    escalation_level = Column(Integer, default=0)  # 0 none, 1 reminded, 2 widened, 3 admin alerted
+    escalated_at = Column(DateTime(timezone=True))
 
 
 class RequestResponse(Base):
@@ -131,3 +134,39 @@ class CampBooking(Base):
     donor_id = Column(Integer, ForeignKey("donors.id"), nullable=False)
     status = Column(String, default="Booked")
     booked_at = Column(DateTime(timezone=True), default=func.now())
+
+class StockEnquiry(Base):
+    __tablename__ = "stock_enquiries"
+
+    id = Column(Integer, primary_key=True)
+    hospital_id = Column(Integer, ForeignKey("hospitals.id"), nullable=False)
+    blood_group = Column(String, nullable=False)
+    units_needed = Column(Integer, nullable=False, default=1)
+    note = Column(Text)
+    radius_km = Column(Float, nullable=False)
+    status = Column(String, default="Open")  # Open | Closed
+    created_at = Column(DateTime(timezone=True), default=func.now())
+
+
+class StockReply(Base):
+    __tablename__ = "stock_replies"
+
+    id = Column(Integer, primary_key=True)
+    enquiry_id = Column(Integer, ForeignKey("stock_enquiries.id"), nullable=False)
+    hospital_id = Column(Integer, ForeignKey("hospitals.id"), nullable=False)
+    status = Column(String, default="Pending")  # Pending | Available | Unavailable
+    units_available = Column(Integer)
+    message = Column(Text)
+    replied_at = Column(DateTime(timezone=True))
+    created_at = Column(DateTime(timezone=True), default=func.now())
+
+
+class AdminAlert(Base):
+    __tablename__ = "admin_alerts"
+
+    id = Column(Integer, primary_key=True)
+    request_id = Column(Integer, ForeignKey("blood_requests.id"))
+    kind = Column(String, nullable=False)
+    message = Column(Text, nullable=False)
+    is_read = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), default=func.now())
