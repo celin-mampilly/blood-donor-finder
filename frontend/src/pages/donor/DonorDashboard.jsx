@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import {
   BloodChip, HospitalAvatar, Icon, PriorityBadge, ResponseActions, StatCard, Toggle,
 } from "./components";
 import { eligibility, formatDate } from "./donorData";
+import { fetchBadges } from "./donorApi";
 
 export default function DonorDashboard() {
   const { donor, requests, respond, available, setAvailable, donations } = useOutletContext();
@@ -14,6 +16,27 @@ export default function DonorDashboard() {
   const accepted = requests.filter((r) => r.status === "accepted").length;
   const total = String(donations.length).padStart(2, "0");
   const latest = donations[0];
+
+  // Milestone badges: loaded here, reloaded when the donation count changes
+  const [badgeData, setBadgeData] = useState(null);
+  const [badgeError, setBadgeError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchBadges()
+      .then((data) => {
+        if (!cancelled) {
+          setBadgeData(data);
+          setBadgeError(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setBadgeError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [donations.length]);
 
   return (
     <>
@@ -109,6 +132,60 @@ export default function DonorDashboard() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="card" style={{ marginTop: "1rem" }}>
+        <div className="card__head">
+          <div>
+            <h2>Your badges</h2>
+            <p>Milestones for donations confirmed by a hospital or camp.</p>
+          </div>
+        </div>
+
+        {badgeError && !badgeData && (
+          <p className="notice notice--warn" style={{ margin: "0 1rem 1rem" }}>
+            Badges could not be loaded right now.
+          </p>
+        )}
+
+        {!badgeData && !badgeError && <p style={{ margin: "0 1rem 1rem" }}>Loading badges...</p>}
+
+        {badgeData && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+              gap: "0.75rem",
+              padding: "0 1rem 1rem",
+            }}
+          >
+            {badgeData.badges.map((b) => (
+              <div
+                key={b.key}
+                style={{
+                  border: `1px solid ${b.earned ? "#b91c1c" : "#e5e7eb"}`,
+                  background: b.earned ? "#fef2f2" : "#f3f4f6",
+                  opacity: b.earned ? 1 : 0.65,
+                  borderRadius: "12px",
+                  padding: "0.9rem",
+                }}
+              >
+                <div style={{ color: b.earned ? "#b91c1c" : "#6b7280", marginBottom: "0.4rem" }}>
+                  <Icon name={b.earned ? "heart" : "drop"} size={20} />
+                </div>
+                <strong style={{ display: "block" }}>{b.title}</strong>
+                <small style={{ display: "block", margin: "0.25rem 0 0.5rem" }}>{b.description}</small>
+                <small style={{ fontWeight: 600 }}>
+                  {b.earned
+                    ? b.earnedOn
+                      ? `Earned ${formatDate(b.earnedOn)}`
+                      : "Earned"
+                    : `${b.remaining} more to go`}
+                </small>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <div className="duo">

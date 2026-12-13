@@ -11,6 +11,8 @@ import DonorDashboard from "./pages/donor/DonorDashboard";
 import IncomingRequests from "./pages/donor/IncomingRequests";
 import MyProfile from "./pages/donor/MyProfile";
 import DonationHistory from "./pages/donor/DonationHistory";
+import BadgesPage from "./pages/donor/BadgesPage";
+import CertificatePage from "./pages/donor/CertificatePage";
 import HospitalLayout from "./pages/hospital/HospitalLayout";
 import HospitalDashboard from "./pages/hospital/HospitalDashboard";
 import CreateRequest from "./pages/hospital/CreateRequest";
@@ -45,6 +47,8 @@ export default function App() {
           <Route path="requests" element={<IncomingRequests />} />
           <Route path="profile" element={<MyProfile />} />
           <Route path="history" element={<DonationHistory />} />
+          <Route path="badges" element={<BadgesPage />} />
+          <Route path="certificate/:key" element={<CertificatePage />} />
           <Route path="support" element={<SupportPage />} />
           <Route path="camps" element={<DonorCamps />} />
         </Route>
