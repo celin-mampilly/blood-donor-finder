@@ -9,6 +9,8 @@ import "../hospital/hospital.css";
 
 const CRUMBS = {
   "/admin": "Hospitals",
+  "/admin/analytics": "Supply and demand",
+  "/admin/support": "Support inbox",
   "/admin/support": "Support inbox",
   "/admin/alerts": "Alerts",
 };
@@ -43,6 +45,10 @@ export default function AdminLayout() {
             <Icon name="hospital" size={17} />
             <span>Hospitals</span>
           </NavLink>
+          <NavLink to="/admin/analytics" className="dl__link">
+            <Icon name="grid" size={17} />
+            <span>Supply and demand</span>
+                      </NavLink>
           <NavLink to="/admin/alerts" className="dl__link">
             <Icon name="info" size={17} />
             <span>Alerts</span>

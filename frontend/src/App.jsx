@@ -21,6 +21,7 @@ import HospitalProfile from "./pages/hospital/HospitalProfile";
 import HospitalStock from "./pages/hospital/Stock";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminHospitals from "./pages/admin/AdminHospitals";
+import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import AdminAlerts from "./pages/admin/AdminAlerts";
 import SupportPage from "./pages/SupportPage";
 import AdminSupport from "./pages/admin/AdminSupport";
@@ -65,6 +66,7 @@ export default function App() {
 
         <Route path="/admin" element={<ProtectedRoute role="admin"><AdminLayout /></ProtectedRoute>}>
           <Route index element={<AdminHospitals />} />
+          <Route path="analytics" element={<AdminAnalytics />} />
           <Route path="support" element={<AdminSupport />} />
           <Route path="alerts" element={<AdminAlerts />} />
         </Route>

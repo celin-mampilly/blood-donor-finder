@@ -11,7 +11,7 @@ from .config import settings
 from .database import get_db
 from .escalation import escalation_loop
 from .routers import (
-    admin, alerts, auth, blood_requests, camps, donors, hospitals, respond, stock, support,
+    admin, alerts, analytics, auth, blood_requests, camps, donors, hospitals, respond, stock, support,
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -40,6 +40,7 @@ app.include_router(donors.router)
 app.include_router(hospitals.router)
 app.include_router(blood_requests.router)
 app.include_router(admin.router)
+app.include_router(analytics.router)
 app.include_router(alerts.router)
 app.include_router(support.router)
 app.include_router(camps.router)
