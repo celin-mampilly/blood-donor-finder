@@ -9,12 +9,13 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..database import get_db
 from ..expiry import expire_old_requests
+from ..geo import RADIUS_KM
 from ..mailer import send_slot_open
 from ..matching import notify_donors
 from ..models import BloodRequest, Donor, RequestResponse, User
 from ..schemas import BLOOD_GROUPS
 from ..security import require_role
-from .hospitals import get_hospital
+from .hospitals import get_hospital, require_location
 
 router = APIRouter(prefix="/requests", tags=["requests"])
 
@@ -72,6 +73,8 @@ class RequestOut(BaseModel):
     created_at: Optional[datetime] = None
     notified_count: int = 0
     accepted_count: int = 0
+    search_radius_km: float = RADIUS_KM
+    escalation_level: int = 0
 
 
 class RequestCreated(RequestOut):
@@ -124,6 +127,8 @@ def build(req: BloodRequest, notified: dict, accepted: dict) -> RequestOut:
         created_at=req.created_at,
         notified_count=notified.get(req.id, 0),
         accepted_count=accepted.get(req.id, 0),
+        search_radius_km=req.search_radius_km or RADIUS_KM,
+        escalation_level=req.escalation_level or 0,
     )
 
 
@@ -150,6 +155,8 @@ def create_request(
             status.HTTP_403_FORBIDDEN,
             "Your hospital account is waiting for admin approval.",
         )
+    # Refuse clearly if the hospital has no real location, instead of notifying nobody
+    require_location(db, hospital)
 
     req = BloodRequest(
         hospital_id=hospital.id,

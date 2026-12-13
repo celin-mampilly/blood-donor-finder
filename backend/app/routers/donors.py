@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..expiry import expire_old_requests
-from ..geo import geocode, haversine_km
+from ..geo import UNAVAILABLE_MESSAGE, GeocodingUnavailable, haversine_km, locate_area
 from ..models import BloodRequest, Camp, CampBooking, Donor, Hospital, RequestResponse, User
 from ..schemas import BLOOD_GROUPS, PHONE_RE, age_on
 from ..security import require_role
@@ -37,13 +37,16 @@ class DonorUpdate(BaseModel):
     gender: Literal["Male", "Female", "Other"]
     blood_group: str
     city: str = Field(min_length=2, max_length=100)
-    area: Optional[str] = Field(default=None, max_length=200)
+    area: str = Field(max_length=200)  # needed for distance matching
     phone: str
     last_donation_date: Optional[date] = None
 
     @model_validator(mode="after")
     def check_values(self):
         today = date.today()
+        self.area = self.area.strip()
+        if len(self.area) < 2:
+            raise ValueError("Enter your area or locality so we can find requests near you.")
         if self.blood_group not in BLOOD_GROUPS:
             raise ValueError("Enter a valid blood group.")
         if not PHONE_RE.match(self.phone):
@@ -199,18 +202,19 @@ def update_me(
         raise HTTPException(status.HTTP_409_CONFLICT, "Another account already uses this email.")
 
     # Work out the donor's coordinates from their area (only when it changed)
-    area = (data.area or "").strip() or None
+    area = data.area.strip()
     lat, lon = donor.latitude, donor.longitude
-    if not area:
-        lat = lon = None
-    elif area != donor.area or data.city != donor.city or lat is None:
-        point = geocode(f"{area}, {data.city}, India")
-        if point is None:
+    if area != donor.area or data.city != donor.city or lat is None or lon is None:
+        try:
+            place = locate_area(area, data.city)
+        except GeocodingUnavailable:
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE_MESSAGE)
+        if place is None:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_ENTITY,
                 "We couldn't find that area. Try a nearby landmark or a larger area name.",
             )
-        lat, lon = point
+        lat, lon = place.latitude, place.longitude
 
     user.name = data.full_name.strip()
     user.email = email

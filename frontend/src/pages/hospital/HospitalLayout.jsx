@@ -4,7 +4,7 @@ import { clearSession } from "../../api/auth";
 import { UserMenu } from "../../components/Menus";
 import { Icon } from "../donor/components";
 import { useSupportUnread } from "../supportApi";
-import { fetchHospital } from "./hospitalApi";
+import { fetchHospital, useStockPending } from "./hospitalApi";
 import "../donor/donor.css";
 import "./hospital.css";
 
@@ -13,6 +13,7 @@ const NAV = [
   { to: "/hospital/requests/new", label: "Create request", icon: "drop" },
   { to: "/hospital/requests", label: "My requests", icon: "inbox", end: true },
   { to: "/hospital/camps", label: "Blood camps", icon: "calendar" },
+  { to: "/hospital/stock", label: "Stock enquiries", icon: "hospital" },
 ];
 
 const CRUMBS = {
@@ -21,6 +22,8 @@ const CRUMBS = {
   "/hospital/requests/new": "Create request",
   "/hospital/support": "Support",
   "/hospital/camps": "Blood camps",
+  "/hospital/profile": "Hospital profile",
+  "/hospital/stock": "Stock enquiries",
 };
 
 const stateStyle = {
@@ -38,6 +41,7 @@ export default function HospitalLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const supportUnread = useSupportUnread();
+  const stockPending = useStockPending();
 
   const [hospital, setHospital] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | ready | error
@@ -104,6 +108,7 @@ export default function HospitalLayout() {
             <NavLink key={item.to} to={item.to} end={item.end} className="dl__link">
               <Icon name={item.icon} size={17} />
               <span>{item.label}</span>
+              {item.to === "/hospital/stock" && stockPending > 0 && <em className="dl__badge">{stockPending}</em>}
             </NavLink>
           ))}
         </nav>
@@ -136,6 +141,7 @@ export default function HospitalLayout() {
             links={[
               { to: "/hospital", label: "Dashboard" },
               { to: "/hospital/requests", label: "My requests" },
+              { to: "/hospital/profile", label: "Hospital profile" },
             ]}
             onLogout={logout}
           />
@@ -146,6 +152,13 @@ export default function HospitalLayout() {
             <div className="notice notice--warn hl__pending" role="status">
               <Icon name="info" size={16} />
               Your hospital account is waiting for admin approval. You can post requests once it is approved.
+            </div>
+          )}
+          {hospital.is_approved && hospital.location_found === false && (
+            <div className="notice notice--warn hl__pending" role="status">
+              <Icon name="info" size={16} />
+              We couldn't find your hospital on the map, so requests can't reach donors yet.{" "}
+              <Link to="/hospital/profile">Correct your address</Link>
             </div>
           )}
           <Outlet context={{ hospital }} />

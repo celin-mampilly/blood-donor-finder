@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..database import get_db
-from ..geo import ensure_hospital_location, geocode, haversine_km
+from ..geo import RADIUS_KM, UNAVAILABLE_MESSAGE, GeocodingUnavailable, bounding_box, haversine_km, lookup
 from ..mailer import send_camp_announcement, send_camp_cancelled, send_camp_slot_open
-from ..matching import DONATION_GAP_DAYS, RADIUS_KM
+from ..matching import DONATION_GAP_DAYS
 from ..models import Camp, CampBooking, Donor, Hospital, User
 from ..security import require_role
 from .donors import get_donor
@@ -109,7 +109,7 @@ def donor_problem(donor: Donor, camp: Camp) -> Optional[str]:
     if camp.latitude is None or camp.longitude is None:
         return "This camp has no location yet."
     if haversine_km(donor.latitude, donor.longitude, camp.latitude, camp.longitude) > RADIUS_KM:
-        return f"This camp is more than {RADIUS_KM} km from you."
+        return f"This camp is more than {RADIUS_KM:g} km from you."
     if donor.last_donation_date and donor.last_donation_date > camp.camp_date - timedelta(days=DONATION_GAP_DAYS):
         return "You will not be eligible to donate again by the camp date."
     return None
@@ -130,6 +130,8 @@ def eligible_donors(db: Session, camp: Camp, skip_booked: bool = False) -> list[
             or_(Donor.last_donation_date.is_(None), Donor.last_donation_date <= cutoff),
         )
     )
+    min_lat, max_lat, min_lon, max_lon = bounding_box(camp.latitude, camp.longitude)
+    q = q.filter(Donor.latitude.between(min_lat, max_lat), Donor.longitude.between(min_lon, max_lon))
     if skip_booked:
         booked = db.query(CampBooking.donor_id).filter(CampBooking.camp_id == camp.id, CampBooking.status.in_(TAKEN))
         q = q.filter(~Donor.id.in_(booked))
@@ -160,8 +162,11 @@ def create_camp(
     if not user.is_approved:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Your hospital account is waiting for admin approval.")
 
-    point = geocode(f"{data.venue}, {hospital.city}, India")
-    if point is None:
+    try:
+        place = lookup(f"{data.venue}, {hospital.city}, India")
+    except GeocodingUnavailable:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE_MESSAGE)
+    if place is None:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "We couldn't locate that venue. Add the area or a landmark, for example 'Town Hall, Kakkanad'.",
@@ -171,7 +176,7 @@ def create_camp(
         hospital_id=hospital.id, title=data.title, venue=data.venue, city=hospital.city,
         camp_date=data.camp_date, start_time=data.start_time, end_time=data.end_time,
         capacity=data.capacity, notes=data.notes or None, status="Open",
-        latitude=point[0], longitude=point[1],
+        latitude=place.latitude, longitude=place.longitude,
     )
     db.add(camp)
     db.commit()

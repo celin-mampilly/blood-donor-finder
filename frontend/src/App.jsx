@@ -15,8 +15,11 @@ import HospitalLayout from "./pages/hospital/HospitalLayout";
 import HospitalDashboard from "./pages/hospital/HospitalDashboard";
 import CreateRequest from "./pages/hospital/CreateRequest";
 import MyRequests from "./pages/hospital/MyRequests";
+import HospitalProfile from "./pages/hospital/HospitalProfile";
+import HospitalStock from "./pages/hospital/Stock";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminHospitals from "./pages/admin/AdminHospitals";
+import AdminAlerts from "./pages/admin/AdminAlerts";
 import SupportPage from "./pages/SupportPage";
 import AdminSupport from "./pages/admin/AdminSupport";
 import HospitalCamps from "./pages/hospital/Camps";
@@ -52,11 +55,14 @@ export default function App() {
           <Route path="requests/new" element={<CreateRequest />} />
           <Route path="support" element={<SupportPage />} />
           <Route path="camps" element={<HospitalCamps />} />
+          <Route path="profile" element={<HospitalProfile />} />
+          <Route path="stock" element={<HospitalStock />} />
         </Route>
 
         <Route path="/admin" element={<ProtectedRoute role="admin"><AdminLayout /></ProtectedRoute>}>
           <Route index element={<AdminHospitals />} />
           <Route path="support" element={<AdminSupport />} />
+          <Route path="alerts" element={<AdminAlerts />} />
         </Route>
       </Routes>
     </BrowserRouter>
