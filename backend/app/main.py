@@ -27,8 +27,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Blood Donor Finder", lifespan=lifespan)
 
+# The deployed frontend (FRONTEND_URL, plus any extra addresses in CORS_ORIGINS) and local development
+allowed_origins = [settings.frontend_url.rstrip("/")] + [
+    o.strip().rstrip("/") for o in settings.cors_origins.split(",") if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=allowed_origins,
     allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+",
     allow_credentials=True,
     allow_methods=["*"],
