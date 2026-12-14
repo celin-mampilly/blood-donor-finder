@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     mail_from: str = ""
+    brevo_api_key: str = ""
     frontend_url: str = "http://localhost:5173"  # the deployed website; used in email links and CORS
     cors_origins: str = ""  # extra allowed website addresses, separated by commas (optional)
     reset_token_expire_minutes: int = 30
